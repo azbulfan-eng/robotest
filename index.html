@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoboTest — test tizimi</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#eef1f6;--ink:#14213d;--mut:#5b6784;--line:#d6dce8;--card:#fff;--ac:#1f5eff;--ok:#12805c;--bad:#c62f3d}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+[hidden]{display:none!important}
+h2{margin:0 0 14px;font-size:20px}h3{margin:18px 0 8px;font-size:16px}
+input,select,button,textarea{font:inherit}
+input,select{padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);width:100%}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+button{padding:8px 14px;border:0;border-radius:6px;background:var(--ac);color:#fff;cursor:pointer;font-weight:600}
+button.sec{background:#e3e8f3;color:var(--ink)}button.del{background:#fbe4e6;color:var(--bad);padding:4px 10px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #9db8ff;outline-offset:1px}
+#auth{min-height:100vh;display:grid;place-items:center;padding:16px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:22px;width:100%;max-width:400px}
+#app{display:grid;grid-template-columns:210px 1fr;min-height:100vh}
+nav{background:var(--ink);color:#fff;padding:18px 12px;display:flex;flex-direction:column;gap:4px}
+nav b{font-size:18px;margin:0 8px 14px}
+nav button{background:none;text-align:left;color:#c9d3ef;font-weight:500}
+nav button.on{background:#2b3a63;color:#fff}
+nav .me{margin-top:auto;font-size:13px;color:#98a6cc;padding:8px}
+main{padding:22px;max-width:1000px;width:100%}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--mut);font-weight:600}.tw{overflow-x:auto}
+.chk{display:flex;flex-wrap:wrap;gap:6px 14px}.chk label{display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);font-size:14px}.chk input{width:auto}
+.msg{font-size:13px;margin-top:8px;color:var(--mut)}.err{color:var(--bad)}.good{color:var(--ok)}
+#log{background:#0f1730;color:#b6c4ee;font:12px/1.5 Consolas,monospace;padding:10px;border-radius:6px;height:200px;overflow:auto;white-space:pre-wrap}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;background:#e3e8f3;font-size:12px}
+@media(max-width:700px){#app{grid-template-columns:1fr}nav{flex-direction:row;flex-wrap:wrap}nav b,nav .me{width:100%;margin:0}}
+</style></head><body>
+
+<section id="auth"><div class="box">
+ <h2 id="aT">Admin kirishi</h2>
+ <div id="regF" hidden><label>Ism</label><input id="rIsm" autocomplete="given-name"><label>Familya</label><input id="rFam" autocomplete="family-name"></div>
+ <label>Login (lotin harf va raqam)</label><input id="aLogin" autocomplete="username">
+ <label>Parol (kamida 6 belgi)</label><input id="aPass" type="password" autocomplete="current-password">
+ <p><button id="aBtn" style="width:100%">Kirish</button></p>
+ <p class="msg err" id="aMsg"></p>
+ <p class="msg"><a href="#" id="aSw">Ro‘yxatdan o‘tish</a></p>
+</div></section>
+
+<div id="app" hidden>
+<nav><b>RoboTest</b>
+ <button data-t="cls" class="on">Sinf va o‘quvchilar</button>
+ <button data-t="tst">Test materiallari</button>
+ <button data-t="asg">Testlarni biriktirish</button>
+ <button data-t="res">Natijalar</button>
+ <button data-t="bot">Telegram bot</button>
+ <div class="me"><span id="meN"></span><br><a href="#" id="out" style="color:#fff">Chiqish</a></div>
+</nav>
+<main>
+
+<div id="t-cls" class="tab">
+ <h2>Sinflar va o‘quvchilar</h2>
+ <div class="panel"><h3 style="margin-top:0">Excel orqali import</h3>
+  <p class="msg">Faylda ikki ustun: 1-ustun — sinf (masalan 9-A), 2-ustun — o‘quvchi F.I.Sh. Birinchi qator sarlavha bo‘lsa, o‘tkazib yuboriladi.</p>
+  <input type="file" id="xlsF" accept=".xlsx,.xls,.csv"> <p><button id="xlsB">Import qilish</button></p><div class="msg" id="xlsM"></div></div>
+ <div class="panel"><div class="row">
+  <div><label>Yangi sinf nomi</label><input id="cNew" placeholder="9-A"></div><div><button id="cAdd">Sinf qo‘shish</button></div>
+  <div><label>Yangi o‘quvchi (F.I.Sh)</label><input id="sNew"></div><div><label>Sinf</label><select id="sCls"></select></div><div><button id="sAdd">O‘quvchi qo‘shish</button></div></div></div>
+ <div class="panel"><label>Sinf bo‘yicha ko‘rish</label><select id="sFil" style="max-width:260px"></select><div class="tw" id="stList"></div></div>
+</div>
+
+<div id="t-tst" class="tab" hidden>
+ <h2>Test materiallari</h2>
+ <div class="panel"><div class="row">
+  <div><label>Fan</label><input id="qSub" list="subL" placeholder="Matematika"><datalist id="subL"></datalist></div>
+  <div><label>Sinf</label><select id="qCls"></select></div>
+  <div><label>TXT fayl</label><input type="file" id="qFile" accept=".txt"></div>
+  <div><button id="qBtn">Testlarni import qilish</button></div></div>
+  <div class="msg" id="qMsg"></div>
+  <p class="msg"><b>TXT format</b> (savollar bo‘sh qator bilan ajratiladi):<br>
+  <code>? Savol matni<br>+ To‘g‘ri javob<br>- Noto‘g‘ri javob<br>- Noto‘g‘ri javob<br>- Noto‘g‘ri javob</code></p></div>
+ <div class="panel"><div class="tw" id="qList"></div></div>
+</div>
+
+<div id="t-asg" class="tab" hidden>
+ <h2>Testlarni biriktirish</h2>
+ <div class="panel"><div class="row">
+  <div><label>Nomi</label><input id="aTitle" placeholder="1-chorak nazorat"></div>
+  <div><label>Turi</label><select id="aType"><option value="subject">Fan bo‘yicha (bitta fan)</option><option value="mixed">Fanlararo (aralash)</option></select></div>
+  <div><label>Testlar soni</label><input id="aCnt" type="number" min="1" value="20"></div>
+  <div><label>Vaqt (daqiqa)</label><input id="aMin" type="number" min="1" value="30"></div></div>
+  <label>Fan(lar)</label><div class="chk" id="aSubs"></div>
+  <label>Sinflar</label><div class="chk" id="aCls"></div>
+  <p class="msg">Fanlararo turda testlar soni tanlangan fanlar orasida teng bo‘linadi va aralashtiriladi. Savollar har bir o‘quvchi uchun tasodifiy tanlanadi.</p>
+  <button id="aAdd">Biriktirish</button> <span class="msg" id="aM"></span></div>
+ <div class="panel"><div class="tw" id="aList"></div></div>
+</div>
+
+<div id="t-res" class="tab" hidden>
+ <h2>Natijalar</h2>
+ <div class="panel"><div class="row"><div><label>Sinf</label><select id="rFil"></select></div><div><button class="sec" id="rXls">Excelga yuklash</button></div></div>
+ <div class="tw" id="rList"></div></div>
+</div>
+
+<div id="t-bot" class="tab" hidden>
+ <h2>Telegram bot</h2>
+ <div class="panel"><label>Bot tokeni (BotFather beradi)</label><input id="bTok" type="password" autocomplete="off">
+  <p><button id="bGo">Botni ishga tushirish</button> <button class="sec" id="bStop">To‘xtatish</button> <span class="tag" id="bSt">o‘chiq</span></p>
+  <p class="msg">Bot shu sahifa ochiq turganda ishlaydi. Faqat bitta brauzer oynasida yoqing. Token shu brauzerda saqlanadi.</p>
+  <div id="log"></div></div>
+</div>
+</main></div>
+
+<script>
+setTimeout(function(){if(!window.__rtOk){document.getElementById('aMsg').textContent='Firebase kutubxonasi yuklanmadi. Internetni tekshiring (gstatic.com ochilishi kerak), VPN yoqib ko‘ring yoki F12 → Console dagi xatoni yuboring.'}},5000);
+</script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut,updateProfile} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,collection,addDoc,doc,updateDoc,deleteDoc,onSnapshot,writeBatch,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const app=initializeApp({apiKey:"AIzaSyAAnYRt-qS8yJXgR6KjJNvKGZfZaPyILS4",authDomain:"robotest-665b7.firebaseapp.com",projectId:"robotest-665b7",storageBucket:"robotest-665b7.firebasestorage.app",messagingSenderId:"906520180169",appId:"1:906520180169:web:4a9bb164c4780df76b2418"});
+const auth=getAuth(app),db=getFirestore(app);
+const $=id=>document.getElementById(id);
+window.__rtOk=true;
+if(location.protocol==='file:')$('aMsg').textContent='Diqqat: fayl kompyuterdan (file://) ochilgan. Firebase kirishi bunda ishlamaydi. Faylni hostingga joylang yoki lokal serverda oching (pastdagi izohga qarang).';
+window.addEventListener('unhandledrejection',e=>{$('aMsg').textContent='Xato: '+(e.reason&&(e.reason.code||e.reason.message)||e.reason)});
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const S={classes:[],students:[],questions:[],assigns:[],results:[]};
+const clsName=id=>(S.classes.find(c=>c.id===id)||{}).name||'—';
+const shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+const natSort=(a,b)=>a.localeCompare(b,'uz',{numeric:true});
+
+/* ---------- Auth ---------- */
+let reg=false;
+const mail=l=>l.toLowerCase()+'@robotest.app';
+$('aSw').onclick=e=>{e.preventDefault();reg=!reg;$('regF').hidden=!reg;$('aT').textContent=reg?'Admin ro‘yxatdan o‘tishi':'Admin kirishi';$('aBtn').textContent=reg?'Ro‘yxatdan o‘tish':'Kirish';$('aSw').textContent=reg?'Kirishga qaytish':'Ro‘yxatdan o‘tish';$('aMsg').textContent=''};
+$('aBtn').onclick=async()=>{
+ const l=$('aLogin').value.trim(),p=$('aPass').value,m=$('aMsg');m.textContent='';
+ if(!/^[a-zA-Z0-9._-]{3,}$/.test(l))return m.textContent='Login kamida 3 ta lotin harf, raqam yoki . _ - bo‘lsin';
+ if(p.length<6)return m.textContent='Parol kamida 6 belgi bo‘lsin';
+ try{
+  if(reg){const n=($('rIsm').value+' '+$('rFam').value).trim();if(!n)return m.textContent='Ism va familyani kiriting';
+   const c=await createUserWithEmailAndPassword(auth,mail(l),p);await updateProfile(c.user,{displayName:n});$('meN').textContent=n}
+  else await signInWithEmailAndPassword(auth,mail(l),p);
+ }catch(e){m.textContent=({'auth/email-already-in-use':'Bu login band','auth/invalid-credential':'Login yoki parol xato','auth/operation-not-allowed':'Firebase konsolida Authentication → Email/Parol yoqilmagan','auth/weak-password':'Parol juda oddiy','auth/operation-not-supported-in-this-environment':'Sahifa file:// orqali ochilgan. http:// yoki https:// orqali oching','auth/unauthorized-domain':'Bu domen Firebase → Authentication → Settings → Authorized domains ro‘yxatida yo‘q','auth/network-request-failed':'Internet yoki Firebase serveriga ulanib bo‘lmadi','auth/invalid-api-key':'API kalit noto‘g‘ri'})[e.code]||(e.code+': '+e.message)}
+};
+$('out').onclick=e=>{e.preventDefault();stopBot();signOut(auth)};
+let unsub=[];
+onAuthStateChanged(auth,u=>{
+ $('auth').hidden=!!u;$('app').hidden=!u;unsub.forEach(f=>f());unsub=[];
+ if(!u)return;
+ $('meN').textContent=u.displayName||u.email;
+ ['classes','students','questions','assigns','results'].forEach(n=>unsub.push(onSnapshot(collection(db,n),s=>{S[n]=s.docs.map(d=>({id:d.id,...d.data()}));render()},e=>alert('Firestore: '+e.message+'\nFirestore qoidalarini (rules) tekshiring.'))));
+ const t=localStorage.getItem('rt_token');if(t){$('bTok').value=t;startBot()}
+});
+
+/* ---------- Tabs ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+ document.querySelectorAll('.tab').forEach(t=>t.hidden=t.id!=='t-'+b.dataset.t)});
+
+/* ---------- Helpers ---------- */
+async function bulk(items){ // items: [ref, data]
+ for(let i=0;i<items.length;i+=400){const b=writeBatch(db);items.slice(i,i+400).forEach(([r,d])=>b.set(r,d));await b.commit()}}
+async function bulkDel(refs){for(let i=0;i<refs.length;i+=400){const b=writeBatch(db);refs.slice(i,i+400).forEach(r=>b.delete(r));await b.commit()}}
+function fill(id,html){const e=$(id),v=e.value;e.innerHTML=html;if([...e.options].some(o=>o.value===v))e.value=v}
+function checks(id,items,name){const old=[...document.querySelectorAll(`#${id} input:checked`)].map(i=>i.value);
+ $(id).innerHTML=items.map(([v,t])=>`<label><input type="checkbox" name="${name}" value="${esc(v)}" ${old.includes(v)?'checked':''}>${esc(t)}</label>`).join('')||'<span class="msg">Hali yo‘q</span>'}
+const vals=id=>[...document.querySelectorAll(`#${id} input:checked`)].map(i=>i.value);
+const subjects=()=>[...new Set(S.questions.map(q=>q.subject))].sort(natSort);
+
+/* ---------- Render ---------- */
+function render(){
+ const cs=[...S.classes].sort((a,b)=>natSort(a.name,b.name));
+ const opt=cs.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
+ fill('sCls',opt);fill('sFil','<option value="">Barcha sinflar</option>'+opt);fill('rFil','<option value="">Barcha sinflar</option>'+opt);
+ fill('qCls','<option value="all">Barcha sinflar</option>'+opt);
+ $('subL').innerHTML=subjects().map(s=>`<option value="${esc(s)}">`).join('');
+ // students
+ const f=$('sFil').value,sts=S.students.filter(s=>!f||s.classId===f).sort((a,b)=>natSort(clsName(a.classId)+a.fio,clsName(b.classId)+b.fio));
+ $('stList').innerHTML=`<p class="msg">Sinflar: ${cs.length} · O‘quvchilar: ${sts.length}</p><table><tr><th>Sinf</th><th>F.I.Sh</th><th>Telegram</th><th></th></tr>`+
+  sts.map(s=>`<tr><td>${esc(clsName(s.classId))}</td><td>${esc(s.fio)}</td><td>${s.tgId?'<span class="tag">ulangan</span>':'—'}</td><td><button class="del" data-ds="${s.id}">O‘chirish</button></td></tr>`).join('')+'</table>'+
+  (f?`<p><button class="del" data-dc="${f}">Tanlangan sinfni o‘chirish</button></p>`:'');
+ // questions
+ const g={};S.questions.forEach(q=>{const k=q.subject+'|'+q.classId;(g[k]=g[k]||[]).push(q)});
+ $('qList').innerHTML='<table><tr><th>Fan</th><th>Sinf</th><th>Testlar soni</th><th></th></tr>'+Object.keys(g).sort(natSort).map(k=>{const[s,c]=k.split('|');return`<tr><td>${esc(s)}</td><td>${c==='all'?'Barcha':esc(clsName(c))}</td><td>${g[k].length}</td><td><button class="del" data-dq="${esc(k)}">O‘chirish</button></td></tr>`}).join('')+'</table>';
+ // assignments
+ checks('aSubs',subjects().map(s=>[s,s]),'sub');checks('aCls',cs.map(c=>[c.id,c.name]),'cl');
+ $('aList').innerHTML='<table><tr><th>Nomi</th><th>Turi</th><th>Fanlar</th><th>Sinflar</th><th>Soni</th><th>Vaqt</th><th>Holat</th><th></th></tr>'+
+  S.assigns.map(a=>`<tr><td>${esc(a.title)}</td><td>${a.type==='mixed'?'Fanlararo':'Fan'}</td><td>${esc(a.subjects.join(', '))}</td><td>${esc(a.classIds.map(clsName).join(', '))}</td><td>${a.count}</td><td>${a.minutes} daq</td><td><button class="sec" data-ta="${a.id}">${a.active?'Faol':'To‘xtatilgan'}</button></td><td><button class="del" data-da="${a.id}">O‘chirish</button></td></tr>`).join('')+'</table>';
+ // results
+ const rf=$('rFil').value,rs=S.results.filter(r=>!rf||r.classId===rf).sort((a,b)=>(b.ts||0)-(a.ts||0));
+ $('rList').innerHTML='<table><tr><th>Sana</th><th>Sinf</th><th>O‘quvchi</th><th>Test</th><th>To‘g‘ri</th><th>Foiz</th></tr>'+rs.map(r=>`<tr><td>${new Date(r.ts).toLocaleString('uz')}</td><td>${esc(r.className)}</td><td>${esc(r.fio)}</td><td>${esc(r.title)}</td><td>${r.correct}/${r.total}</td><td><b>${r.percent}%</b></td></tr>`).join('')+'</table>';
+}
+$('sFil').onchange=$('rFil').onchange=render;
+document.addEventListener('click',async e=>{
+ const d=e.target.dataset;if(!d)return;
+ if(d.ds&&confirm('O‘quvchini o‘chirasizmi?'))await deleteDoc(doc(db,'students',d.ds));
+ if(d.dc&&confirm('Sinf va uning o‘quvchilari o‘chiriladi. Davom etasizmi?')){await bulkDel([doc(db,'classes',d.dc),...S.students.filter(s=>s.classId===d.dc).map(s=>doc(db,'students',s.id))]);$('sFil').value=''}
+ if(d.dq&&confirm('Bu testlar o‘chirilsinmi?')){const[s,c]=d.dq.split('|');await bulkDel(S.questions.filter(q=>q.subject===s&&q.classId===c).map(q=>doc(db,'questions',q.id)))}
+ if(d.da&&confirm('Biriktirish o‘chirilsinmi?'))await deleteDoc(doc(db,'assigns',d.da));
+ if(d.ta){const a=S.assigns.find(x=>x.id===d.ta);await updateDoc(doc(db,'assigns',a.id),{active:!a.active})}
+});
+
+/* ---------- Sinf / o'quvchi ---------- */
+$('cAdd').onclick=async()=>{const n=$('cNew').value.trim();if(!n)return;if(S.classes.some(c=>c.name.toLowerCase()===n.toLowerCase()))return alert('Bunday sinf bor');await addDoc(collection(db,'classes'),{name:n});$('cNew').value=''};
+$('sAdd').onclick=async()=>{const n=$('sNew').value.trim(),c=$('sCls').value;if(!n||!c)return alert('F.I.Sh va sinfni tanlang');await addDoc(collection(db,'students'),{fio:n,classId:c});$('sNew').value=''};
+$('xlsB').onclick=async()=>{
+ const f=$('xlsF').files[0],m=$('xlsM');if(!f)return m.textContent='Fayl tanlang';
+ try{
+  const wb=XLSX.read(await f.arrayBuffer()),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
+  const cmap={};S.classes.forEach(c=>cmap[c.name.toLowerCase()]=c.id);
+  const have=new Set(S.students.map(s=>s.classId+'|'+s.fio.toLowerCase()));const ops=[];let ns=0,nc=0;
+  rows.forEach((r,i)=>{const c=String(r[0]).trim(),n=String(r[1]).trim();if(!c||!n)return;
+   if(i===0&&/sinf|class/i.test(c))return;
+   let id=cmap[c.toLowerCase()];
+   if(!id){const ref=doc(collection(db,'classes'));id=ref.id;cmap[c.toLowerCase()]=id;ops.push([ref,{name:c}]);nc++}
+   const k=id+'|'+n.toLowerCase();if(have.has(k))return;have.add(k);
+   ops.push([doc(collection(db,'students')),{fio:n,classId:id}]);ns++});
+  await bulk(ops);m.className='msg good';m.textContent=`Tayyor: ${nc} ta yangi sinf, ${ns} ta yangi o‘quvchi qo‘shildi.`;
+ }catch(e){m.className='msg err';m.textContent='Xato: '+e.message}
+};
+
+/* ---------- Testlar (TXT) ---------- */
+function parseTests(t){const out=[];
+ t.replace(/\r/g,'').split(/\n\s*\n/).forEach(b=>{let q='',o=[],c=-1;
+  b.split('\n').forEach(l=>{l=l.trim();if(!l)return;const k=l[0],x=l.slice(1).trim();
+   if(k==='?')q=x;else if(k==='+'){c=o.length;o.push(x)}else if(k==='-')o.push(x);else if(q&&!o.length)q+=' '+l});
+  if(q&&o.length>1&&c>=0)out.push({q,o,c})});return out}
+$('qBtn').onclick=async()=>{
+ const s=$('qSub').value.trim(),c=$('qCls').value,f=$('qFile').files[0],m=$('qMsg');
+ if(!s||!f)return m.textContent='Fan nomini kiriting va TXT fayl tanlang';
+ const qs=parseTests(await f.text());if(!qs.length)return m.textContent='Faylda to‘g‘ri formatdagi savol topilmadi';
+ await bulk(qs.map(q=>[doc(collection(db,'questions')),{subject:s,classId:c,...q}]));
+ m.className='msg good';m.textContent=`${qs.length} ta test qo‘shildi.`;$('qFile').value=''};
+
+/* ---------- Biriktirish ---------- */
+$('aAdd').onclick=async()=>{
+ const sub=vals('aSubs'),cl=vals('aCls'),type=$('aType').value,cnt=+$('aCnt').value,min=+$('aMin').value,m=$('aM');
+ if(!$('aTitle').value.trim())return m.textContent='Nomini kiriting';
+ if(type==='subject'&&sub.length!==1)return m.textContent='Fan bo‘yicha turda bitta fan tanlang';
+ if(type==='mixed'&&sub.length<2)return m.textContent='Fanlararo turda kamida 2 ta fan tanlang';
+ if(!cl.length)return m.textContent='Kamida bitta sinf tanlang';if(!(cnt>0&&min>0))return m.textContent='Son va vaqtni to‘g‘ri kiriting';
+ await addDoc(collection(db,'assigns'),{title:$('aTitle').value.trim(),type,subjects:sub,classIds:cl,count:cnt,minutes:min,active:true,ts:Date.now()});
+ m.className='msg good';m.textContent='Biriktirildi';$('aTitle').value=''};
+
+/* ---------- Natijalar Excel ---------- */
+$('rXls').onclick=()=>{const f=$('rFil').value;
+ const rows=S.results.filter(r=>!f||r.classId===f).map(r=>({Sana:new Date(r.ts).toLocaleString('uz'),Sinf:r.className,Oquvchi:r.fio,Test:r.title,Togri:r.correct,Jami:r.total,Foiz:r.percent}));
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Natijalar');XLSX.writeFile(wb,'natijalar.xlsx')};
+
+/* ---------- Telegram bot ---------- */
+let botOn=false,token='',offset=0,runId=0;const sess={};
+const log=t=>{const l=$('log');l.textContent+=new Date().toLocaleTimeString()+'  '+t+'\n';l.scrollTop=l.scrollHeight};
+async function tg(m,p={}){const r=await fetch(`https://api.telegram.org/bot${token}/${m}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});const j=await r.json();if(!j.ok)throw new Error(j.description);return j}
+const send=(chat,text,extra={})=>tg('sendMessage',{chat_id:chat,text,...extra}).catch(e=>log('send xato: '+e.message));
+const MENU={reply_markup:{keyboard:[[{text:'📝 Testlar'},{text:'📊 Natijalarim'}]],resize_keyboard:true}};
+const kb=(items,cols=2)=>{const r=[];for(let i=0;i<items.length;i+=cols)r.push(items.slice(i,i+cols));return{reply_markup:{inline_keyboard:r}}};
+const me=chat=>S.students.find(s=>String(s.tgId)===String(chat));
+
+async function startBot(){
+ token=$('bTok').value.trim();if(!token)return;
+ try{const j=await tg('getMe');await tg('deleteWebhook');localStorage.setItem('rt_token',token);
+  botOn=true;const id=++runId;$('bSt').textContent='ishlayapti: @'+j.result.username;log('Bot ishga tushdi: @'+j.result.username);poll(id)}
+ catch(e){log('Xato: '+e.message);$('bSt').textContent='xato'}}
+function stopBot(){botOn=false;runId++;$('bSt').textContent='o‘chiq'}
+$('bGo').onclick=()=>{stopBot();startBot()};$('bStop').onclick=()=>{stopBot();localStorage.removeItem('rt_token');log('Bot to‘xtatildi')};
+async function poll(id){
+ while(botOn&&id===runId){
+  try{const r=await tg('getUpdates',{offset,timeout:25,allowed_updates:['message','callback_query']});
+   for(const u of r.result){offset=u.update_id+1;try{await handle(u)}catch(e){log('handle xato: '+e.message)}}}
+  catch(e){log('Ulanish xatosi: '+e.message);await new Promise(r=>setTimeout(r,4000))}}}
+setInterval(()=>{for(const c in sess)if(Date.now()>sess[c].end)finish(c,true)},10000);
+
+async function handle(u){
+ if(u.callback_query){const q=u.callback_query,chat=q.message.chat.id,d=q.data;
+  tg('answerCallbackQuery',{callback_query_id:q.id}).catch(()=>{});
+  if(d.startsWith('c:'))return pickClass(chat,d.slice(2));
+  if(d.startsWith('s:'))return linkStudent(chat,d.slice(2),q.from);
+  if(d.startsWith('t:'))return startTest(chat,d.slice(2));
+  if(d.startsWith('a:'))return answer(chat,q.message.message_id,d);return}
+ const m=u.message;if(!m||!m.text)return;const chat=m.chat.id,t=m.text.trim();
+ if(t==='/start'||!me(chat)){if(me(chat))return send(chat,'Xush kelibsiz, '+me(chat).fio+'!',MENU);return askClass(chat)}
+ if(t==='📝 Testlar'||t==='/testlar')return listTests(chat);
+ if(t==='📊 Natijalarim'||t==='/natijalar')return myResults(chat);
+ send(chat,'Menyudan tanlang.',MENU)}
+
+function askClass(chat){
+ const cs=[...S.classes].sort((a,b)=>natSort(a.name,b.name));
+ if(!cs.length)return send(chat,'Hali sinflar kiritilmagan. Administratorga murojaat qiling.');
+ send(chat,'Assalomu alaykum! Ro‘yxatdan o‘tish uchun sinfingizni tanlang:',kb(cs.map(c=>({text:c.name,callback_data:'c:'+c.id})),3))}
+function pickClass(chat,cid){
+ const l=S.students.filter(s=>s.classId===cid&&!s.tgId).sort((a,b)=>natSort(a.fio,b.fio)).slice(0,95);
+ if(!l.length)return send(chat,'Bu sinfda ro‘yxatdan o‘tmagan o‘quvchi qolmagan. /start ni bosib boshqa sinfni tanlang.');
+ send(chat,`${clsName(cid)} sinfi. Ism-familyangizni tanlang:`,kb(l.map(s=>({text:s.fio,callback_data:'s:'+s.id})),1))}
+async function linkStudent(chat,sid,from){
+ const s=S.students.find(x=>x.id===sid);if(!s)return;
+ if(s.tgId&&String(s.tgId)!==String(chat))return send(chat,'Bu o‘quvchi allaqachon ro‘yxatdan o‘tgan.');
+ if(me(chat))return send(chat,'Siz allaqachon ro‘yxatdan o‘tgansiz.',MENU);
+ s.tgId=String(chat);await updateDoc(doc(db,'students',sid),{tgId:String(chat),tgUser:from.username||''});
+ log(`Ro‘yxatdan o‘tdi: ${s.fio} (${clsName(s.classId)})`);
+ send(chat,`✅ Ro‘yxatdan o‘tdingiz: ${s.fio}, ${clsName(s.classId)} sinf.`,MENU)}
+
+function listTests(chat){
+ const st=me(chat);if(sess[chat])return send(chat,'Avval boshlangan testni yakunlang.');
+ const done=new Set(S.results.filter(r=>r.studentId===st.id).map(r=>r.assignId));
+ const l=S.assigns.filter(a=>a.active&&a.classIds.includes(st.classId)&&!done.has(a.id));
+ if(!l.length)return send(chat,'Hozircha siz uchun yangi test yo‘q.');
+ send(chat,'Testni tanlang:',kb(l.map(a=>({text:`${a.title} · ${a.count} ta · ${a.minutes} daq`,callback_data:'t:'+a.id})),1))}
+function pick(a,st){
+ const pool=S.questions.filter(q=>q.classId==='all'||q.classId===st.classId),k=a.subjects.length,base=Math.floor(a.count/k);let rem=a.count-base*k,res=[];
+ a.subjects.forEach(s=>{const n=base+(rem-->0?1:0);res.push(...shuf(pool.filter(q=>q.subject===s)).slice(0,n))});
+ return shuf(res).map(q=>{const o=shuf(q.o.map((t,i)=>({t,ok:i===q.c})));return{q:q.q,o:o.map(x=>x.t),c:o.findIndex(x=>x.ok)}})}
+function startTest(chat,aid){
+ const st=me(chat),a=S.assigns.find(x=>x.id===aid);if(!st||!a||!a.active)return;if(sess[chat])return send(chat,'Test allaqachon boshlangan.');
+ if(S.results.some(r=>r.studentId===st.id&&r.assignId===aid))return send(chat,'Siz bu testni topshirgansiz.');
+ const items=pick(a,st);if(!items.length)return send(chat,'Bu test uchun savollar topilmadi. Administratorga murojaat qiling.');
+ sess[chat]={a,st,items,i:0,ok:0,end:Date.now()+a.minutes*60000};
+ send(chat,`▶️ ${a.title}\nSavollar: ${items.length} ta, vaqt: ${a.minutes} daqiqa. Omad!`).then(()=>showQ(chat));log(`Test boshladi: ${st.fio} — ${a.title}`)}
+const L='ABCDEFGH';
+function qBody(s){const it=s.items[s.i],left=Math.max(0,Math.ceil((s.end-Date.now())/60000));
+ return{text:`${s.i+1}/${s.items.length}  ·  ⏳ ${left} daq\n\n${it.q}\n\n`+it.o.map((t,i)=>`${L[i]}) ${t}`).join('\n'),...kb(it.o.map((_,i)=>({text:L[i],callback_data:`a:${s.i}:${i}`})),4)}}
+function showQ(chat,mid){const s=sess[chat];if(!s)return;const b=qBody(s);
+ if(mid)tg('editMessageText',{chat_id:chat,message_id:mid,...b}).catch(()=>send(chat,b.text,{reply_markup:b.reply_markup}));
+ else send(chat,b.text,{reply_markup:b.reply_markup})}
+function answer(chat,mid,d){
+ const s=sess[chat];if(!s)return;const[,i,k]=d.split(':');if(+i!==s.i)return;
+ if(Date.now()>s.end)return finish(chat,true);
+ if(+k===s.items[s.i].c)s.ok++;s.i++;
+ if(s.i>=s.items.length){tg('editMessageReplyMarkup',{chat_id:chat,message_id:mid,reply_markup:{inline_keyboard:[]}}).catch(()=>{});return finish(chat,false)}
+ showQ(chat,mid)}
+async function finish(chat,timeout){
+ const s=sess[chat];if(!s)return;delete sess[chat];
+ const total=s.items.length,pc=Math.round(s.ok/total*100);
+ await addDoc(collection(db,'results'),{studentId:s.st.id,fio:s.st.fio,classId:s.st.classId,className:clsName(s.st.classId),assignId:s.a.id,title:s.a.title,correct:s.ok,total,answered:s.i,percent:pc,ts:Date.now()});
+ log(`Tugatdi: ${s.st.fio} — ${s.ok}/${total} (${pc}%)`);
+ send(chat,`${timeout?'⏰ Vaqt tugadi.\n':''}🏁 ${s.a.title}\nTo‘g‘ri javoblar: ${s.ok}/${total}\nNatija: ${pc}%`,MENU)}
+function myResults(chat){
+ const st=me(chat),r=S.results.filter(x=>x.studentId===st.id).sort((a,b)=>b.ts-a.ts);
+ if(!r.length)return send(chat,'Hali natijalar yo‘q.');
+ send(chat,`📊 ${st.fio}, ${clsName(st.classId)} sinf\n\n`+r.slice(0,20).map(x=>`• ${x.title}: ${x.correct}/${x.total} (${x.percent}%) — ${new Date(x.ts).toLocaleDateString('uz')}`).join('\n'))}
+</script>
+</body></html>
